@@ -8,6 +8,8 @@ LOCATION := asia-northeast1
 IMAGE := ${LOCATION}-docker.pkg.dev/${PROJECT_ID}/${SERVICE_NAME}/app
 TAG := latest
 MAX_CONCURRENT ?= 1
+IMAGE_PATH := $(firstword $(subst :, ,$(IMAGE)))
+KEEP_COUNT := 3
 
 update:
 	GOPROXY=direct go get github.com/itsubaki/qasm@HEAD
@@ -67,6 +69,10 @@ deploy:
 	gcloud artifacts docker images describe ${IMAGE}
 	gcloud run deploy --region ${LOCATION} --project ${PROJECT_ID} --image ${IMAGE} --set-env-vars=PROJECT_ID=${PROJECT_ID},DATABASE_ID=${DATABASE_ID},USE_CPROF=true,MAX_QUBITS=12,MAX_CONCURRENT=${MAX_CONCURRENT} ${SERVICE_NAME}
 	gcloud run services update-traffic ${SERVICE_NAME} --to-latest --region ${LOCATION} --project ${PROJECT_ID}
+
+cleanup:
+	gcloud run revisions list --service $(SERVICE_NAME) --region $(LOCATION) --project $(PROJECT_ID) --sort-by='~metadata.creationTimestamp' --format='value(metadata.name)' | tail -n +$(shell expr $(KEEP_COUNT) + 1) | xargs -r -I {} gcloud run revisions delete {} --region $(LOCATION) --project $(PROJECT_ID) --quiet
+	gcloud artifacts docker images list $(IMAGE_PATH) --project $(PROJECT_ID) --sort-by='~create_time' --format='value(version)' | tail -n +$(shell expr $(KEEP_COUNT) + 1) | xargs -r -I {} gcloud artifacts docker images delete $(IMAGE_PATH)@{} --project $(PROJECT_ID) --delete-tags --quiet
 
 package:
 	@echo ${PAT} | docker login ghcr.io -u itsubaki --password-stdin

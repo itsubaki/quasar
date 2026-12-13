@@ -16,13 +16,9 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/antlr4-go/antlr/v4"
-	"github.com/itsubaki/q"
-	"github.com/itsubaki/qasm/environ"
-	"github.com/itsubaki/qasm/gen/parser"
+	"github.com/itsubaki/qasm/compiler"
+	"github.com/itsubaki/qasm/executor"
 	"github.com/itsubaki/qasm/listener"
-	xparser "github.com/itsubaki/qasm/parser"
-	"github.com/itsubaki/qasm/visitor"
 	"github.com/itsubaki/quasar/execlog"
 	quasarv1 "github.com/itsubaki/quasar/gen/quasar/v1"
 	"github.com/itsubaki/quasar/store"
@@ -48,7 +44,6 @@ var (
 	ErrIDNotFound         = errors.New("id not found")
 	ErrNoSuchEntity       = errors.New("no such entity")
 	ErrSomethingWentWrong = errors.New("something went wrong")
-	ErrIncludeNotAllowed  = errors.New("include is not allowed")
 	ErrBusy               = errors.New("another computation is running")
 )
 
@@ -105,24 +100,18 @@ func (s *QuasarService) Simulate(
 		}
 	}()
 
-	program, err := parseCode(req.Msg.Code)
+	circuit, err := compiler.Compile(req.Msg.Code, compiler.WithFileIncludes(false))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
-	// quantum simulator
-	qsim := q.New()
-	env := environ.New()
-	v := visitor.New(qsim, env,
-		visitor.WithMaxQubits(s.MaxQubits),
-	)
-
 	startedAt = time.Now()
-	if err := v.Run(program); err != nil {
+	result, err := executor.Execute(circuit, executor.WithMaxQubits(s.MaxQubits))
+	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
-	if len(env.Qubit) == 0 && len(env.QubitArray) == 0 {
+	if len(result.Qubits) == 0 && len(result.HardwareQubits) == 0 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, ErrQubitsNotFound)
 	}
 
@@ -131,7 +120,7 @@ func (s *QuasarService) Simulate(
 	}
 
 	// quantum state
-	qstate := qsim.Qubit().State(env.Index()...)
+	qstate := result.Q.Qubit().State(result.Index()...)
 
 	// build response
 	states := make([]*quasarv1.SimulateResponse_State, 0)
@@ -233,7 +222,7 @@ func (s *QuasarService) Validate(
 	}
 	defer func() { <-s.compute }()
 
-	if _, err := parseCode(req.Msg.Code); err != nil {
+	if _, err := compiler.Compile(req.Msg.Code, compiler.WithFileIncludes(false)); err != nil {
 		if syntaxErr, ok := errors.AsType[*listener.SyntaxError](err); ok {
 			return connect.NewResponse(&quasarv1.ValidateResponse{
 				Valid:   false,
@@ -367,17 +356,4 @@ func checkCode(code string) error {
 	}
 
 	return nil
-}
-
-func parseCode(code string) (parser.IProgramContext, error) {
-	lexer := parser.Newqasm3Lexer(antlr.NewInputStream(code))
-	lexer.RemoveErrorListeners()
-
-	for token := lexer.NextToken(); token.GetTokenType() != antlr.TokenEOF; token = lexer.NextToken() {
-		if lexer.GetSymbolicNames()[token.GetTokenType()] == "INCLUDE" {
-			return nil, ErrIncludeNotAllowed
-		}
-	}
-
-	return xparser.Parse(code)
 }

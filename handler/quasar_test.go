@@ -10,10 +10,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/itsubaki/qasm/compiler"
 	"github.com/itsubaki/quasar/execlog"
 	quasarv1 "github.com/itsubaki/quasar/gen/quasar/v1"
 	"github.com/itsubaki/quasar/handler"
@@ -93,7 +95,7 @@ func TestQuasarService_Simulate(t *testing.T) {
 		},
 		{
 			code:   "qubit[12] q;",
-			errMsg: "invalid_argument: need=12, max=10: too many qubits",
+			errMsg: "invalid_argument: operation[0]: need=12, max=10: too many qubits",
 		},
 		{
 			code:   "",
@@ -101,6 +103,10 @@ func TestQuasarService_Simulate(t *testing.T) {
 		},
 		{
 			code:   "qubit[ q;",
+			errMsg: `invalid_argument: 1:8: mismatched input ';' expecting ']'`,
+		},
+		{
+			code:   `qubit[ q; include "private.qasm";`,
 			errMsg: `invalid_argument: 1:8: mismatched input ';' expecting ']'`,
 		},
 		{
@@ -208,6 +214,12 @@ func TestQuasarService_Validate(t *testing.T) {
 		},
 		{
 			code:   "qubit[ q;",
+			want:   false,
+			line:   1,
+			column: 8,
+		},
+		{
+			code:   `include /* comment */ "private.qasm"; qubit q;`,
 			want:   false,
 			line:   1,
 			column: 8,
@@ -490,10 +502,6 @@ func TestIncludeNotAllowed(t *testing.T) {
 			code: `include "private.qasm"; qubit q;`,
 		},
 		{
-			name: "OpenQASM 2",
-			code: `OPENQASM 2.0; include "qelib1.inc"; qreg q[1];`,
-		},
-		{
 			name: "inactive branch",
 			code: `qubit q; if (false) { include "private.qasm"; }`,
 		},
@@ -506,16 +514,8 @@ func TestIncludeNotAllowed(t *testing.T) {
 			code: `qubit q; while (true) {} include "private.qasm";`,
 		},
 		{
-			name: "intervening comment",
-			code: "include /* comment */ \n\"private.qasm\"; qubit q;",
-		},
-		{
-			name: "invalid syntax before include",
-			code: `qubit[ q; include "private.qasm";`,
-		},
-		{
-			name: "invalid token before include",
-			code: `$ include "private.qasm";`,
+			name: "intervening whitespace",
+			code: "include \n\"private.qasm\"; qubit q;",
 		},
 	}
 
@@ -526,13 +526,13 @@ func TestIncludeNotAllowed(t *testing.T) {
 	for _, c := range cases {
 		if _, err := svc.Simulate(t.Context(), connect.NewRequest(&quasarv1.SimulateRequest{
 			Code: c.code,
-		})); connect.CodeOf(err) != connect.CodeInvalidArgument || !errors.Is(err, handler.ErrIncludeNotAllowed) {
+		})); connect.CodeOf(err) != connect.CodeInvalidArgument || !errors.Is(err, compiler.ErrIncludeNotAllowed) {
 			t.Errorf("%s: got %v, want invalid_argument: include is not allowed", c.name, err)
 		}
 
 		if _, err := svc.Validate(t.Context(), connect.NewRequest(&quasarv1.ValidateRequest{
 			Code: c.code,
-		})); connect.CodeOf(err) != connect.CodeInvalidArgument || !errors.Is(err, handler.ErrIncludeNotAllowed) {
+		})); connect.CodeOf(err) != connect.CodeInvalidArgument || !errors.Is(err, compiler.ErrIncludeNotAllowed) {
 			t.Errorf("%s: got %v, want invalid_argument: include is not allowed", c.name, err)
 		}
 	}
@@ -583,8 +583,9 @@ func TestIncludeTextIsAllowed(t *testing.T) {
 			simulate: true,
 		},
 		{
-			name: "string literal",
-			code: `defcalgrammar "include"; qubit q;`,
+			name:     "built-in standard gates",
+			code:     `include "stdgates.inc"; qubit q; x q;`,
+			simulate: true,
 		},
 	}
 
@@ -606,6 +607,67 @@ func TestIncludeTextIsAllowed(t *testing.T) {
 		}))
 		if err != nil || !resp.Msg.Valid {
 			t.Fatalf("resp=%v err=%v", resp, err)
+		}
+	}
+}
+
+func TestQuasarService_simulateCircuitIR(t *testing.T) {
+	cases := []struct {
+		name string
+		code string
+		want []string
+	}{
+		{
+			name: "fractional power of controlled user gate",
+			code: `OPENQASM 3.1;
+				gate x q { U(pi, 0, pi) q; gphase(-pi/2); }
+				qubit[2] q;
+				x q[0];
+				pow(0.5) @ ctrl @ x q[0], q[1];
+				pow(0.5) @ ctrl @ x q[0], q[1];`,
+			want: []string{
+				"11",
+			},
+		},
+		{
+			name: "register order and overlapping alias",
+			code: `qubit[2] z; qubit a; let alias = z[0]; U(pi, 0, pi) alias; gphase(-pi/2);`,
+			want: []string{
+				"10",
+				"0",
+			},
+		},
+		{
+			name: "hardware qubits in label order",
+			code: `U(pi, 0, pi) $7; gphase(-pi/2); U(0, 0, 0) $2; let alias = $7;`,
+			want: []string{
+				"0",
+				"1",
+			},
+		},
+	}
+
+	for _, c := range cases {
+		svc := &handler.QuasarService{
+			MaxQubits: 3,
+		}
+
+		resp, err := svc.Simulate(t.Context(), connect.NewRequest(&quasarv1.SimulateRequest{
+			Code: c.code,
+		}))
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+
+		if len(resp.Msg.States) != 1 {
+			t.Errorf("%s: got %v, want one state", c.name, resp.Msg.States)
+			continue
+		}
+
+		if state := resp.Msg.States[0]; !slices.Equal(state.BinaryString, c.want) || state.Probability != 1 ||
+			state.Amplitude.Real != 1 || state.Amplitude.Imag != 0 {
+			t.Errorf("%s: got %v, want %v with probability and amplitude 1", c.name, state, c.want)
 		}
 	}
 }

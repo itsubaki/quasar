@@ -7,7 +7,7 @@ require (
 	cloud.google.com/go/profiler v0.7.2
 	connectrpc.com/connect v1.21.1
 	github.com/cucumber/godog v0.15.0
-	github.com/itsubaki/qasm v0.1.6-0.20261213041702-90f69e27ea5a
+	github.com/itsubaki/qasm v0.1.6-0.20261213042731-82bc7796dec3
 	github.com/urfave/cli/v3 v3.13.0
 	google.golang.org/api v0.318.0
 	google.golang.org/protobuf v1.36.12

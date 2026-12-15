@@ -18,6 +18,7 @@ import (
 	"connectrpc.com/connect"
 	"github.com/itsubaki/qasm/compiler"
 	"github.com/itsubaki/qasm/executor"
+	"github.com/itsubaki/qasm/formatter"
 	"github.com/itsubaki/qasm/listener"
 	"github.com/itsubaki/quasar/execlog"
 	quasarv1 "github.com/itsubaki/quasar/gen/quasar/v1"
@@ -237,6 +238,29 @@ func (s *QuasarService) Validate(
 
 	return connect.NewResponse(&quasarv1.ValidateResponse{
 		Valid: true,
+	}), nil
+}
+
+func (s *QuasarService) Format(
+	ctx context.Context,
+	req *connect.Request[quasarv1.FormatRequest],
+) (*connect.Response[quasarv1.FormatResponse], error) {
+	if err := checkCode(req.Msg.Code); err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+
+	if !s.acquireCompute() {
+		return nil, connect.NewError(connect.CodeResourceExhausted, ErrBusy)
+	}
+	defer func() { <-s.compute }()
+
+	code, err := formatter.Format(req.Msg.Code)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+
+	return connect.NewResponse(&quasarv1.FormatResponse{
+		Code: code,
 	}), nil
 }
 

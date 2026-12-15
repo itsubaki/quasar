@@ -13,68 +13,29 @@ import (
 	"github.com/itsubaki/quasar/client"
 	quasarv1 "github.com/itsubaki/quasar/gen/quasar/v1"
 	"github.com/itsubaki/quasar/gen/quasar/v1/quasarv1connect"
+	"github.com/itsubaki/quasar/handler"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-type mock struct {
-	quasarv1connect.QuasarServiceHandler
-}
+func ExampleClient_Format() {
+	h, err := handler.New("", 1, 1, nil, nil)
+	if err != nil {
+		panic(err)
+	}
 
-func newMock() *httptest.Server {
-	mux := http.NewServeMux()
-	mux.Handle(quasarv1connect.NewQuasarServiceHandler(&mock{}))
-	return httptest.NewServer(mux)
-}
+	srv := httptest.NewServer(h)
+	defer srv.Close()
 
-func (m *mock) Simulate(
-	ctx context.Context,
-	req *connect.Request[quasarv1.SimulateRequest],
-) (*connect.Response[quasarv1.SimulateResponse], error) {
-	return connect.NewResponse(&quasarv1.SimulateResponse{
-		States: []*quasarv1.SimulateResponse_State{
-			{
-				Probability: 0.5,
-				Amplitude: &quasarv1.SimulateResponse_Amplitude{
-					Real: 1.0,
-					Imag: -1.0,
-				},
-				BinaryString: []string{"101"},
-			},
-		},
-	}), nil
-}
+	code, err := client.New(srv.URL, srv.Client()).Format(context.Background(), "OPENQASM 3.0;qubit[2] q;")
+	if err != nil {
+		panic(err)
+	}
 
-func (m *mock) Share(
-	ctx context.Context,
-	req *connect.Request[quasarv1.ShareRequest],
-) (*connect.Response[quasarv1.ShareResponse], error) {
-	return connect.NewResponse(&quasarv1.ShareResponse{
-		Id:        "abcd1234",
-		CreatedAt: &timestamppb.Timestamp{Seconds: 1234},
-	}), nil
-}
+	fmt.Print(code)
 
-func (m *mock) Edit(
-	ctx context.Context,
-	req *connect.Request[quasarv1.EditRequest],
-) (*connect.Response[quasarv1.EditResponse], error) {
-	return connect.NewResponse(&quasarv1.EditResponse{
-		Id:        "abcd1234",
-		Code:      "qubit[3] q;",
-		CreatedAt: &timestamppb.Timestamp{Seconds: 1234},
-	}), nil
-}
-
-func (m *mock) Validate(
-	ctx context.Context,
-	req *connect.Request[quasarv1.ValidateRequest],
-) (*connect.Response[quasarv1.ValidateResponse], error) {
-	return connect.NewResponse(&quasarv1.ValidateResponse{
-		Valid:   false,
-		Line:    new(int32(10)),
-		Column:  new(int32(5)),
-		Message: new("syntax error"),
-	}), nil
+	// Output:
+	// OPENQASM 3.0;
+	// qubit[2] q;
 }
 
 func ExampleClient_Simulate() {
@@ -161,6 +122,67 @@ func ExampleClient_Validate() {
 	// 10
 	// 5
 	// syntax error
+}
+
+type mock struct {
+	quasarv1connect.QuasarServiceHandler
+}
+
+func newMock() *httptest.Server {
+	mux := http.NewServeMux()
+	mux.Handle(quasarv1connect.NewQuasarServiceHandler(&mock{}))
+	return httptest.NewServer(mux)
+}
+
+func (m *mock) Simulate(
+	ctx context.Context,
+	req *connect.Request[quasarv1.SimulateRequest],
+) (*connect.Response[quasarv1.SimulateResponse], error) {
+	return connect.NewResponse(&quasarv1.SimulateResponse{
+		States: []*quasarv1.SimulateResponse_State{
+			{
+				Probability: 0.5,
+				Amplitude: &quasarv1.SimulateResponse_Amplitude{
+					Real: 1.0,
+					Imag: -1.0,
+				},
+				BinaryString: []string{"101"},
+			},
+		},
+	}), nil
+}
+
+func (m *mock) Share(
+	ctx context.Context,
+	req *connect.Request[quasarv1.ShareRequest],
+) (*connect.Response[quasarv1.ShareResponse], error) {
+	return connect.NewResponse(&quasarv1.ShareResponse{
+		Id:        "abcd1234",
+		CreatedAt: &timestamppb.Timestamp{Seconds: 1234},
+	}), nil
+}
+
+func (m *mock) Edit(
+	ctx context.Context,
+	req *connect.Request[quasarv1.EditRequest],
+) (*connect.Response[quasarv1.EditResponse], error) {
+	return connect.NewResponse(&quasarv1.EditResponse{
+		Id:        "abcd1234",
+		Code:      "qubit[3] q;",
+		CreatedAt: &timestamppb.Timestamp{Seconds: 1234},
+	}), nil
+}
+
+func (m *mock) Validate(
+	ctx context.Context,
+	req *connect.Request[quasarv1.ValidateRequest],
+) (*connect.Response[quasarv1.ValidateResponse], error) {
+	return connect.NewResponse(&quasarv1.ValidateResponse{
+		Valid:   false,
+		Line:    new(int32(10)),
+		Column:  new(int32(5)),
+		Message: new("syntax error"),
+	}), nil
 }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -264,6 +286,81 @@ func TestIdentityTokenDoesNotFollowRedirects(t *testing.T) {
 
 		if resp.StatusCode != c.statusCode || calls != 1 {
 			t.Fatalf("status=%d calls=%d", resp.StatusCode, calls)
+		}
+	}
+}
+
+func TestClient_format(t *testing.T) {
+	cases := []struct {
+		name string
+		code string
+		want string
+	}{
+		{
+			name: "program",
+			code: "OPENQASM 3.0;qubit[2] q;",
+			want: "OPENQASM 3.0;\nqubit[2] q;\n",
+		},
+		{
+			name: "comment",
+			code: "// comment\nqubit q;",
+			want: "// comment\nqubit q;\n",
+		},
+	}
+
+	h, err := handler.New("", 1, 1, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+
+	c := client.New(srv.URL, srv.Client())
+	for _, tc := range cases {
+		code, err := c.Format(t.Context(), tc.code)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+
+		if code != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, code, tc.want)
+		}
+	}
+}
+
+func TestClient_invalidFormat(t *testing.T) {
+	cases := []struct {
+		name   string
+		code   string
+		want   connect.Code
+		prefix string
+	}{
+		{
+			name:   "syntax error",
+			code:   "qubit[ q;",
+			want:   connect.CodeInvalidArgument,
+			prefix: "format: ",
+		},
+		{
+			name:   "empty",
+			want:   connect.CodeInvalidArgument,
+			prefix: "format: ",
+		},
+	}
+
+	h, err := handler.New("", 1, 1, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+
+	c := client.New(srv.URL, srv.Client())
+	for _, tc := range cases {
+		if _, err := c.Format(t.Context(), tc.code); connect.CodeOf(err) != tc.want || !strings.HasPrefix(err.Error(), tc.prefix) {
+			t.Errorf("%s: got %v, want %v with prefix %q", tc.name, err, tc.want, tc.prefix)
 		}
 	}
 }

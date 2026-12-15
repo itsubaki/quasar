@@ -122,3 +122,14 @@ func (c *Client) Validate(ctx context.Context, code string) (*ValidationResult, 
 		Message: resp.Msg.Message,
 	}, nil
 }
+
+func (c *Client) Format(ctx context.Context, code string) (string, error) {
+	resp, err := c.quasarClient.Format(ctx, connect.NewRequest(&quasarv1.FormatRequest{
+		Code: code,
+	}))
+	if err != nil {
+		return "", fmt.Errorf("format: %w", err)
+	}
+
+	return resp.Msg.Code, nil
+}

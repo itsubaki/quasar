@@ -41,6 +41,8 @@ const (
 	QuasarServiceEditProcedure = "/quasar.v1.QuasarService/Edit"
 	// QuasarServiceValidateProcedure is the fully-qualified name of the QuasarService's Validate RPC.
 	QuasarServiceValidateProcedure = "/quasar.v1.QuasarService/Validate"
+	// QuasarServiceFormatProcedure is the fully-qualified name of the QuasarService's Format RPC.
+	QuasarServiceFormatProcedure = "/quasar.v1.QuasarService/Format"
 )
 
 // QuasarServiceClient is a client for the quasar.v1.QuasarService service.
@@ -53,6 +55,8 @@ type QuasarServiceClient interface {
 	Edit(context.Context, *connect.Request[v1.EditRequest]) (*connect.Response[v1.EditResponse], error)
 	// Validate validates the quantum circuit defined in the code and returns any errors found.
 	Validate(context.Context, *connect.Request[v1.ValidateRequest]) (*connect.Response[v1.ValidateResponse], error)
+	// Format formats OpenQASM source without evaluating it or resolving includes.
+	Format(context.Context, *connect.Request[v1.FormatRequest]) (*connect.Response[v1.FormatResponse], error)
 }
 
 // NewQuasarServiceClient constructs a client for the quasar.v1.QuasarService service. By default,
@@ -90,6 +94,12 @@ func NewQuasarServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(quasarServiceMethods.ByName("Validate")),
 			connect.WithClientOptions(opts...),
 		),
+		format: connect.NewClient[v1.FormatRequest, v1.FormatResponse](
+			httpClient,
+			baseURL+QuasarServiceFormatProcedure,
+			connect.WithSchema(quasarServiceMethods.ByName("Format")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -99,6 +109,7 @@ type quasarServiceClient struct {
 	share    *connect.Client[v1.ShareRequest, v1.ShareResponse]
 	edit     *connect.Client[v1.EditRequest, v1.EditResponse]
 	validate *connect.Client[v1.ValidateRequest, v1.ValidateResponse]
+	format   *connect.Client[v1.FormatRequest, v1.FormatResponse]
 }
 
 // Simulate calls quasar.v1.QuasarService.Simulate.
@@ -121,6 +132,11 @@ func (c *quasarServiceClient) Validate(ctx context.Context, req *connect.Request
 	return c.validate.CallUnary(ctx, req)
 }
 
+// Format calls quasar.v1.QuasarService.Format.
+func (c *quasarServiceClient) Format(ctx context.Context, req *connect.Request[v1.FormatRequest]) (*connect.Response[v1.FormatResponse], error) {
+	return c.format.CallUnary(ctx, req)
+}
+
 // QuasarServiceHandler is an implementation of the quasar.v1.QuasarService service.
 type QuasarServiceHandler interface {
 	// Simulate simulates the quantum circuit defined in the code and returns the resulting states.
@@ -131,6 +147,8 @@ type QuasarServiceHandler interface {
 	Edit(context.Context, *connect.Request[v1.EditRequest]) (*connect.Response[v1.EditResponse], error)
 	// Validate validates the quantum circuit defined in the code and returns any errors found.
 	Validate(context.Context, *connect.Request[v1.ValidateRequest]) (*connect.Response[v1.ValidateResponse], error)
+	// Format formats OpenQASM source without evaluating it or resolving includes.
+	Format(context.Context, *connect.Request[v1.FormatRequest]) (*connect.Response[v1.FormatResponse], error)
 }
 
 // NewQuasarServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -164,6 +182,12 @@ func NewQuasarServiceHandler(svc QuasarServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(quasarServiceMethods.ByName("Validate")),
 		connect.WithHandlerOptions(opts...),
 	)
+	quasarServiceFormatHandler := connect.NewUnaryHandler(
+		QuasarServiceFormatProcedure,
+		svc.Format,
+		connect.WithSchema(quasarServiceMethods.ByName("Format")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/quasar.v1.QuasarService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case QuasarServiceSimulateProcedure:
@@ -174,6 +198,8 @@ func NewQuasarServiceHandler(svc QuasarServiceHandler, opts ...connect.HandlerOp
 			quasarServiceEditHandler.ServeHTTP(w, r)
 		case QuasarServiceValidateProcedure:
 			quasarServiceValidateHandler.ServeHTTP(w, r)
+		case QuasarServiceFormatProcedure:
+			quasarServiceFormatHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -197,4 +223,8 @@ func (UnimplementedQuasarServiceHandler) Edit(context.Context, *connect.Request[
 
 func (UnimplementedQuasarServiceHandler) Validate(context.Context, *connect.Request[v1.ValidateRequest]) (*connect.Response[v1.ValidateResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("quasar.v1.QuasarService.Validate is not implemented"))
+}
+
+func (UnimplementedQuasarServiceHandler) Format(context.Context, *connect.Request[v1.FormatRequest]) (*connect.Response[v1.FormatResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("quasar.v1.QuasarService.Format is not implemented"))
 }

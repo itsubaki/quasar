@@ -38,6 +38,34 @@ func main() {
 		},
 		Commands: []*cli.Command{
 			{
+				Name:  "format",
+				Usage: "Format OpenQASM code",
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:    "file",
+						Aliases: []string{"f"},
+						Usage:   "path to an OpenQASM file (default: stdin)",
+					},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					contents, err := read(cmd.String("file"))
+					if err != nil {
+						return err
+					}
+
+					code, err := newClient().Format(ctx, contents)
+					if err != nil {
+						return err
+					}
+
+					if _, err = fmt.Fprint(cmd.Writer, code); err != nil {
+						return err
+					}
+
+					return nil
+				},
+			},
+			{
 				Name:  "validate",
 				Usage: "Validate OpenQASM code",
 				Flags: []cli.Flag{
@@ -175,15 +203,15 @@ func read(filepath string) (string, error) {
 func scan(r io.Reader) (string, error) {
 	scanner := bufio.NewScanner(r)
 
-	var text strings.Builder
+	var sb strings.Builder
 	for scanner.Scan() {
-		text.WriteString(scanner.Text())
-		text.WriteByte('\n')
+		sb.WriteString(scanner.Text())
+		sb.WriteByte('\n')
 	}
 
 	if err := scanner.Err(); err != nil {
 		return "", fmt.Errorf("scan: %w", err)
 	}
 
-	return text.String(), nil
+	return sb.String(), nil
 }

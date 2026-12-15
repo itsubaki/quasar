@@ -55,6 +55,14 @@ message ValidateResponse {
   optional string message = 4;
 }
 
+message FormatRequest {
+  string code = 1;
+}
+
+message FormatResponse {
+  string code = 1;
+}
+
 service QuasarService {
   // Simulate simulates the quantum circuit defined in the code and returns the resulting states.
   rpc Simulate(SimulateRequest) returns (SimulateResponse) {};
@@ -67,4 +75,7 @@ service QuasarService {
 
   // Validate validates the quantum circuit defined in the code and returns any errors found.
   rpc Validate(ValidateRequest) returns (ValidateResponse) {};
+
+  // Format formats OpenQASM source without evaluating it or resolving includes.
+  rpc Format(FormatRequest) returns (FormatResponse) {};
 }

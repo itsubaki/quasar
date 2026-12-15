@@ -83,6 +83,7 @@ USAGE:
    quasar [global options] [command [command options]]
 
 COMMANDS:
+   format    Format OpenQASM code
    validate  Validate OpenQASM code
    simulate  Simulate OpenQASM code
    share     Share OpenQASM code

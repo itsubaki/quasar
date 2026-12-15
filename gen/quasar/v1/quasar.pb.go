@@ -422,6 +422,94 @@ func (x *ValidateResponse) GetMessage() string {
 	return ""
 }
 
+type FormatRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormatRequest) Reset() {
+	*x = FormatRequest{}
+	mi := &file_quasar_v1_quasar_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormatRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormatRequest) ProtoMessage() {}
+
+func (x *FormatRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_quasar_v1_quasar_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormatRequest.ProtoReflect.Descriptor instead.
+func (*FormatRequest) Descriptor() ([]byte, []int) {
+	return file_quasar_v1_quasar_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *FormatRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type FormatResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FormatResponse) Reset() {
+	*x = FormatResponse{}
+	mi := &file_quasar_v1_quasar_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FormatResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FormatResponse) ProtoMessage() {}
+
+func (x *FormatResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_quasar_v1_quasar_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FormatResponse.ProtoReflect.Descriptor instead.
+func (*FormatResponse) Descriptor() ([]byte, []int) {
+	return file_quasar_v1_quasar_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *FormatResponse) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
 type SimulateResponse_Amplitude struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Real          float64                `protobuf:"fixed64,1,opt,name=real,proto3" json:"real,omitempty"`
@@ -432,7 +520,7 @@ type SimulateResponse_Amplitude struct {
 
 func (x *SimulateResponse_Amplitude) Reset() {
 	*x = SimulateResponse_Amplitude{}
-	mi := &file_quasar_v1_quasar_proto_msgTypes[8]
+	mi := &file_quasar_v1_quasar_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -444,7 +532,7 @@ func (x *SimulateResponse_Amplitude) String() string {
 func (*SimulateResponse_Amplitude) ProtoMessage() {}
 
 func (x *SimulateResponse_Amplitude) ProtoReflect() protoreflect.Message {
-	mi := &file_quasar_v1_quasar_proto_msgTypes[8]
+	mi := &file_quasar_v1_quasar_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -485,7 +573,7 @@ type SimulateResponse_State struct {
 
 func (x *SimulateResponse_State) Reset() {
 	*x = SimulateResponse_State{}
-	mi := &file_quasar_v1_quasar_proto_msgTypes[9]
+	mi := &file_quasar_v1_quasar_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -497,7 +585,7 @@ func (x *SimulateResponse_State) String() string {
 func (*SimulateResponse_State) ProtoMessage() {}
 
 func (x *SimulateResponse_State) ProtoReflect() protoreflect.Message {
-	mi := &file_quasar_v1_quasar_proto_msgTypes[9]
+	mi := &file_quasar_v1_quasar_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -573,12 +661,17 @@ const file_quasar_v1_quasar_proto_rawDesc = "" +
 	"\x05_lineB\t\n" +
 	"\a_columnB\n" +
 	"\n" +
-	"\b_message2\x96\x02\n" +
+	"\b_message\"#\n" +
+	"\rFormatRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"$\n" +
+	"\x0eFormatResponse\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code2\xd7\x02\n" +
 	"\rQuasarService\x12E\n" +
 	"\bSimulate\x12\x1a.quasar.v1.SimulateRequest\x1a\x1b.quasar.v1.SimulateResponse\"\x00\x12<\n" +
 	"\x05Share\x12\x17.quasar.v1.ShareRequest\x1a\x18.quasar.v1.ShareResponse\"\x00\x129\n" +
 	"\x04Edit\x12\x16.quasar.v1.EditRequest\x1a\x17.quasar.v1.EditResponse\"\x00\x12E\n" +
-	"\bValidate\x12\x1a.quasar.v1.ValidateRequest\x1a\x1b.quasar.v1.ValidateResponse\"\x00B3Z1github.com/itsubaki/quasar/gen/quasar/v1;quasarv1b\x06proto3"
+	"\bValidate\x12\x1a.quasar.v1.ValidateRequest\x1a\x1b.quasar.v1.ValidateResponse\"\x00\x12?\n" +
+	"\x06Format\x12\x18.quasar.v1.FormatRequest\x1a\x19.quasar.v1.FormatResponse\"\x00B3Z1github.com/itsubaki/quasar/gen/quasar/v1;quasarv1b\x06proto3"
 
 var (
 	file_quasar_v1_quasar_proto_rawDescOnce sync.Once
@@ -592,7 +685,7 @@ func file_quasar_v1_quasar_proto_rawDescGZIP() []byte {
 	return file_quasar_v1_quasar_proto_rawDescData
 }
 
-var file_quasar_v1_quasar_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_quasar_v1_quasar_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_quasar_v1_quasar_proto_goTypes = []any{
 	(*SimulateRequest)(nil),            // 0: quasar.v1.SimulateRequest
 	(*SimulateResponse)(nil),           // 1: quasar.v1.SimulateResponse
@@ -602,25 +695,29 @@ var file_quasar_v1_quasar_proto_goTypes = []any{
 	(*EditResponse)(nil),               // 5: quasar.v1.EditResponse
 	(*ValidateRequest)(nil),            // 6: quasar.v1.ValidateRequest
 	(*ValidateResponse)(nil),           // 7: quasar.v1.ValidateResponse
-	(*SimulateResponse_Amplitude)(nil), // 8: quasar.v1.SimulateResponse.Amplitude
-	(*SimulateResponse_State)(nil),     // 9: quasar.v1.SimulateResponse.State
-	(*timestamppb.Timestamp)(nil),      // 10: google.protobuf.Timestamp
+	(*FormatRequest)(nil),              // 8: quasar.v1.FormatRequest
+	(*FormatResponse)(nil),             // 9: quasar.v1.FormatResponse
+	(*SimulateResponse_Amplitude)(nil), // 10: quasar.v1.SimulateResponse.Amplitude
+	(*SimulateResponse_State)(nil),     // 11: quasar.v1.SimulateResponse.State
+	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
 }
 var file_quasar_v1_quasar_proto_depIdxs = []int32{
-	9,  // 0: quasar.v1.SimulateResponse.states:type_name -> quasar.v1.SimulateResponse.State
-	10, // 1: quasar.v1.ShareResponse.created_at:type_name -> google.protobuf.Timestamp
-	10, // 2: quasar.v1.EditResponse.created_at:type_name -> google.protobuf.Timestamp
-	8,  // 3: quasar.v1.SimulateResponse.State.amplitude:type_name -> quasar.v1.SimulateResponse.Amplitude
+	11, // 0: quasar.v1.SimulateResponse.states:type_name -> quasar.v1.SimulateResponse.State
+	12, // 1: quasar.v1.ShareResponse.created_at:type_name -> google.protobuf.Timestamp
+	12, // 2: quasar.v1.EditResponse.created_at:type_name -> google.protobuf.Timestamp
+	10, // 3: quasar.v1.SimulateResponse.State.amplitude:type_name -> quasar.v1.SimulateResponse.Amplitude
 	0,  // 4: quasar.v1.QuasarService.Simulate:input_type -> quasar.v1.SimulateRequest
 	2,  // 5: quasar.v1.QuasarService.Share:input_type -> quasar.v1.ShareRequest
 	4,  // 6: quasar.v1.QuasarService.Edit:input_type -> quasar.v1.EditRequest
 	6,  // 7: quasar.v1.QuasarService.Validate:input_type -> quasar.v1.ValidateRequest
-	1,  // 8: quasar.v1.QuasarService.Simulate:output_type -> quasar.v1.SimulateResponse
-	3,  // 9: quasar.v1.QuasarService.Share:output_type -> quasar.v1.ShareResponse
-	5,  // 10: quasar.v1.QuasarService.Edit:output_type -> quasar.v1.EditResponse
-	7,  // 11: quasar.v1.QuasarService.Validate:output_type -> quasar.v1.ValidateResponse
-	8,  // [8:12] is the sub-list for method output_type
-	4,  // [4:8] is the sub-list for method input_type
+	8,  // 8: quasar.v1.QuasarService.Format:input_type -> quasar.v1.FormatRequest
+	1,  // 9: quasar.v1.QuasarService.Simulate:output_type -> quasar.v1.SimulateResponse
+	3,  // 10: quasar.v1.QuasarService.Share:output_type -> quasar.v1.ShareResponse
+	5,  // 11: quasar.v1.QuasarService.Edit:output_type -> quasar.v1.EditResponse
+	7,  // 12: quasar.v1.QuasarService.Validate:output_type -> quasar.v1.ValidateResponse
+	9,  // 13: quasar.v1.QuasarService.Format:output_type -> quasar.v1.FormatResponse
+	9,  // [9:14] is the sub-list for method output_type
+	4,  // [4:9] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
@@ -638,7 +735,7 @@ func file_quasar_v1_quasar_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_quasar_v1_quasar_proto_rawDesc), len(file_quasar_v1_quasar_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

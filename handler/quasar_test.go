@@ -22,6 +22,22 @@ import (
 	"github.com/itsubaki/quasar/store"
 )
 
+func ExampleQuasarService_Format() {
+	svc := &handler.QuasarService{}
+	resp, err := svc.Format(context.Background(), connect.NewRequest(&quasarv1.FormatRequest{
+		Code: "OPENQASM 3.0;qubit[2] q;",
+	}))
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Print(resp.Msg.Code)
+
+	// Output:
+	// OPENQASM 3.0;
+	// qubit[2] q;
+}
+
 func ExampleQuasarService_Simulate() {
 	slog.SetDefault(slog.New(slog.DiscardHandler))
 
@@ -353,6 +369,21 @@ func TestRequestSizeLimits(t *testing.T) {
 			errCode:    "resource_exhausted",
 		},
 		{
+			name:       "Format uncompressed",
+			method:     "Format",
+			code:       strings.Repeat("x", 512*1024),
+			statusCode: http.StatusTooManyRequests,
+			errCode:    "resource_exhausted",
+		},
+		{
+			name:       "Format gzip",
+			method:     "Format",
+			code:       strings.Repeat("x", 512*1024),
+			compressed: true,
+			statusCode: http.StatusTooManyRequests,
+			errCode:    "resource_exhausted",
+		},
+		{
 			name:       "Share uncompressed",
 			method:     "Share",
 			code:       strings.Repeat("x", 512*1024),
@@ -668,6 +699,60 @@ func TestQuasarService_simulateCircuitIR(t *testing.T) {
 		if state := resp.Msg.States[0]; !slices.Equal(state.BinaryString, c.want) || state.Probability != 1 ||
 			state.Amplitude.Real != 1 || state.Amplitude.Imag != 0 {
 			t.Errorf("%s: got %v, want %v with probability and amplitude 1", c.name, state, c.want)
+		}
+	}
+}
+
+func TestQuasarService_format(t *testing.T) {
+	cases := []struct {
+		name string
+		code string
+		want string
+	}{
+		{
+			name: "block and comment",
+			code: "OPENQASM 3.0;gate x q{U(pi,0,pi) q;} // comment\nqubit q;x q;",
+			want: "OPENQASM 3.0;\ngate x q {\n    U(pi, 0, pi) q;\n} // comment\nqubit q;\nx q;\n",
+		},
+		{
+			name: "include is not resolved and code is not evaluated",
+			code: `include "nonexistent.qasm";while(true){unknown q;}`,
+			want: "include \"nonexistent.qasm\";\nwhile (true) {\n    unknown q;\n}\n",
+		},
+		{
+			name: "at limit",
+			code: "//" + strings.Repeat("x", 64*1024-2),
+			want: "//" + strings.Repeat("x", 64*1024-2) + "\n",
+		},
+	}
+
+	svc := &handler.QuasarService{}
+	for _, c := range cases {
+		resp, err := svc.Format(t.Context(), connect.NewRequest(&quasarv1.FormatRequest{
+			Code: c.code,
+		}))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+
+		if resp.Msg.Code != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, resp.Msg.Code, c.want)
+		}
+
+		// Formatting can expand source beyond the request size limit.
+		if len(resp.Msg.Code) > 64*1024 {
+			continue
+		}
+
+		formatted, err := svc.Format(t.Context(), connect.NewRequest(&quasarv1.FormatRequest{
+			Code: resp.Msg.Code,
+		}))
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+
+		if formatted.Msg.Code != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, formatted.Msg.Code, c.want)
 		}
 	}
 }

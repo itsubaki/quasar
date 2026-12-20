@@ -20,8 +20,7 @@ Feature:
                     {
                         "probability": 0.5,
                         "amplitude": {
-                            "real": 0.707107,
-                            "imag": 0
+                            "real": 0.707107
                         },
                         "binaryString": [
                             "00"
@@ -58,8 +57,7 @@ Feature:
                     {
                         "probability": 0.125,
                         "amplitude": {
-                            "real": 0.353553,
-                            "imag": 0
+                            "real": 0.353553
                         },
                         "binaryString": [
                             "000"
@@ -116,7 +114,6 @@ Feature:
                     {
                         "probability": 0.125,
                         "amplitude": {
-                            "real": 0,
                             "imag": -0.353553
                         },
                         "binaryString": [

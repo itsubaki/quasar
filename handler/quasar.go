@@ -117,7 +117,12 @@ func (s *QuasarService) Simulate(
 	}
 
 	round := func(v float64) float64 {
-		return math.Round(v*scale) / scale
+		rounded := math.Round(v*scale) / scale
+		if rounded == 0 {
+			return 0
+		}
+
+		return rounded
 	}
 
 	// quantum state

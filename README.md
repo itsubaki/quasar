@@ -21,10 +21,7 @@ gcloud run deploy --image ${IMAGE} --set-env-vars=PROJECT_ID=${PROJECT_ID} quasa
 ```qasm
 % cat testdata/bell.qasm
 OPENQASM 3.0;
-
-gate h q { U(pi/2.0, 0, pi) q; gphase(-pi/4); }
-gate x q { U(pi, 0, pi) q; gphase(-pi/2); }
-gate cx c, t { ctrl @ U(pi, 0, pi) c, t; ctrl @ gphase(-pi/2) c; }
+include "stdgates.inc";
 
 qubit[2] q;
 reset q;

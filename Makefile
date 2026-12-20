@@ -94,6 +94,13 @@ bell:
 		-d "$$(jq -Rs '{code: .}' testdata/bell.qasm)" \
 		$(shell gcloud run services describe ${SERVICE_NAME} --project ${PROJECT_ID} --format 'value(status.url)')/quasar.v1.QuasarService/Simulate | jq .
 
+qft:
+	@curl -s \
+		-H "Authorization: Bearer $(shell gcloud auth print-identity-token)" \
+		-H "Content-Type: application/json" \
+		-d "$$(jq -Rs '{code: .}' testdata/qft.qasm)" \
+		$(shell gcloud run services describe ${SERVICE_NAME} --project ${PROJECT_ID} --format 'value(status.url)')/quasar.v1.QuasarService/Simulate | jq .
+
 curl:
 	@curl -s \
 		-H 'Content-Type: application/json' \

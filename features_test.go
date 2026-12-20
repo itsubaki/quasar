@@ -86,13 +86,19 @@ func (a *apiFeature) SetRequestBody(body *godog.DocString) error {
 }
 
 func (a *apiFeature) SetFileContent(path string) error {
-	bytes, err := os.ReadFile(path)
+	content, err := os.ReadFile(path)
 	if err != nil {
 		return fmt.Errorf("read file %s: %w", path, err)
 	}
 
+	encoded, err := json.Marshal(string(content))
+	if err != nil {
+		return fmt.Errorf("marshal file %s: %w", path, err)
+	}
+
 	key := fmt.Sprintf("{{file:%s}}", path)
-	a.keep[key] = strings.ReplaceAll(string(bytes), "\n", " ")
+	// The placeholder is already enclosed in JSON quotes.
+	a.keep[key] = string(encoded[1 : len(encoded)-1])
 	return nil
 }
 

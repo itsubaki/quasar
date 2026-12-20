@@ -19,7 +19,7 @@ Feature:
         Given I set request body:
             """
             {
-                "id": "pQTB57u8PiLtyjjb"
+                "id": "Llfa4bnws9KJnTqI"
             }
             """
         When I send "POST" request to "/quasar.v1.QuasarService/Edit"

@@ -41,7 +41,11 @@ func TestMCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer session.Close()
+	defer func() {
+		if err := session.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
 
 	tools, err := session.ListTools(ctx, nil)
 	if err != nil {

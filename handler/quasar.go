@@ -301,9 +301,14 @@ func (s *QuasarService) logExecution(
 		CodeSHA256:      fmt.Sprintf("%x", sha256.Sum256([]byte(req.Msg.Code))),
 		DurationMS:      time.Since(startedAt).Milliseconds(),
 		ResultCode:      "ok",
+		Protocol:        "connect",
 		ServiceRevision: s.Revision,
 		ClientIP:        clientIP(req.Header().Get("X-Quasar-Client-IP"), req.Peer().Addr),
 		UserAgent:       req.Header().Get("User-Agent"),
+	}
+
+	if ctx.Value(mcpContextKey{}) == true {
+		entry.Protocol = "mcp"
 	}
 
 	switch {

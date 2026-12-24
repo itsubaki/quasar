@@ -92,3 +92,31 @@ GLOBAL OPTIONS:
    --identity-token string  Identity token for authenticating with Cloud Run [$IDENTITY_TOKEN]
    --help, -h               show help
 ```
+
+## MCP(Model Context Protocol)
+
+Quasar exposes a stateless MCP server over Streamable HTTP at `/mcp`.
+
+```shell
+echo "$(gcloud run services describe quasar --project ${PROJECT_ID} --format 'value(status.url)')/mcp"
+```
+
+### Codex
+
+For a publicly accessible Cloud Run service:
+
+```shell
+codex mcp add quasar --url "$(gcloud run services describe quasar --project ${PROJECT_ID} --format 'value(status.url)')/mcp"
+```
+
+For an authenticated Cloud Run service, configure `~/.codex/config.toml` with a header helper:
+
+```toml
+[mcp_servers.quasar]
+url = "https://<quasar-host>/mcp"
+http_headers_helper = '''
+gcloud auth print-identity-token | jq -R '{Authorization: ("Bearer " + .)}'
+'''
+```
+
+Codex obtains the identity token through `gcloud` and refreshes the headers when a same-origin POST returns HTTP 401 or 403. It retries the request once if the headers have changed.

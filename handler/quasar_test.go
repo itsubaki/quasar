@@ -518,6 +518,9 @@ func TestSimulateClientHeaders(t *testing.T) {
 		if entry.ClientIP != tc.wantIP || entry.UserAgent != "Mozilla/5.0 quasar-test" {
 			t.Fatalf("client_ip=%q user_agent=%q, want client_ip=%q", entry.ClientIP, entry.UserAgent, tc.wantIP)
 		}
+		if entry.Protocol != "connect" {
+			t.Fatalf("protocol=%q, want connect", entry.Protocol)
+		}
 	}
 }
 

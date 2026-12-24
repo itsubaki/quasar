@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS `quasar.execution_log` (
   result_code      STRING NOT NULL,
   result           JSON,
   error_message    STRING,
+  protocol         STRING,
   service_revision STRING,
   client_ip        STRING,
   user_agent       STRING
@@ -17,3 +18,6 @@ OPTIONS (
   require_partition_filter = TRUE,
   description = 'OpenQASM simulation execution logs with results'
 );
+
+ALTER TABLE `quasar.execution_log`
+ADD COLUMN IF NOT EXISTS protocol STRING;

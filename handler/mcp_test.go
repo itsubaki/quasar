@@ -51,12 +51,14 @@ func TestMCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(tools.Tools) != 5 {
 		t.Fatalf("tools = %v, want 5 tools", tools.Tools)
 	}
 
 	call := func(name, key, value string) map[string]any {
 		t.Helper()
+
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name:      name,
 			Arguments: map[string]string{key: value},

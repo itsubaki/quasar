@@ -31,6 +31,7 @@ func (l *BigQueryLogger) Log(ctx context.Context, entry *Entry) error {
 
 	for key, value := range map[string]string{
 		"error_message":    entry.ErrorMessage,
+		"protocol":         entry.Protocol,
 		"service_revision": entry.ServiceRevision,
 		"client_ip":        entry.ClientIP,
 		"user_agent":       entry.UserAgent,

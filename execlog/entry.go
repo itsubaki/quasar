@@ -14,6 +14,7 @@ type Entry struct {
 	ResultCode      string          `json:"result_code"`
 	Result          json.RawMessage `json:"result"`
 	ErrorMessage    string          `json:"error_message,omitempty"`
+	Protocol        string          `json:"protocol,omitempty"`
 	ServiceRevision string          `json:"service_revision,omitempty"`
 	ClientIP        string          `json:"client_ip,omitempty"`
 	UserAgent       string          `json:"user_agent,omitempty"`

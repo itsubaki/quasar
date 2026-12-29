@@ -12,6 +12,8 @@ import (
 	"github.com/itsubaki/quasar/gen/quasar/v1/quasarv1connect"
 )
 
+var ErrInternal = errors.New("unexpected internal error")
+
 func New(
 	revision string,
 	maxQubits int,
@@ -38,14 +40,20 @@ func New(
 		}
 	})
 
+	service := &QuasarService{
+		Revision:      revision,
+		MaxQubits:     maxQubits,
+		MaxConcurrent: maxConcurrent,
+		Store:         store,
+		ExecLogger:    execLogger,
+	}
+
+	// MCP
+	mux.Handle("/mcp", newMCPHandler(service))
+
+	// connect
 	mux.Handle(quasarv1connect.NewQuasarServiceHandler(
-		&QuasarService{
-			Revision:      revision,
-			MaxQubits:     maxQubits,
-			MaxConcurrent: maxConcurrent,
-			Store:         store,
-			ExecLogger:    execLogger,
-		},
+		service,
 		connect.WithInterceptors(
 			Recover(),
 		),
@@ -66,7 +74,7 @@ func Recover() connect.UnaryInterceptorFunc {
 						slog.String("procedure", req.Spec().Procedure),
 					)
 
-					resp, err = nil, connect.NewError(connect.CodeInternal, errors.New("unexpected internal error"))
+					resp, err = nil, connect.NewError(connect.CodeInternal, ErrInternal)
 				}
 			}()
 

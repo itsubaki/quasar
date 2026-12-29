@@ -140,3 +140,6 @@ cli:
 	@IDENTITY_TOKEN=$(shell gcloud auth print-identity-token) TARGET_URL=${TARGET_URL} quasar simulate -f  testdata/bell.qasm | jq .
 	@IDENTITY_TOKEN=$(shell gcloud auth print-identity-token) TARGET_URL=${TARGET_URL} quasar share    -f  testdata/bell.qasm | jq .
 	@IDENTITY_TOKEN=$(shell gcloud auth print-identity-token) TARGET_URL=${TARGET_URL} quasar edit     -id NbBucN9CiuSEIHHP   | jq .
+
+inspector:
+	npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:8080/mcp

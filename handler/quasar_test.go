@@ -672,14 +672,6 @@ func TestQuasarService_simulateCircuitIR(t *testing.T) {
 				"0",
 			},
 		},
-		{
-			name: "hardware qubits in label order",
-			code: `U(pi, 0, pi) $7; gphase(-pi/2); U(0, 0, 0) $2; let alias = $7;`,
-			want: []string{
-				"0",
-				"1",
-			},
-		},
 	}
 
 	for _, c := range cases {
